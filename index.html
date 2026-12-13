@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>英文點字翻譯與練習｜Braille Trainer</title>
+<style>
+:root{--bg:#f5f1ea;--card:#fff;--ink:#23272f;--mut:#6a707c;--acc:#7c3aed;--line:#e4ddf2;--ok:#15803d;--bad:#b91c1c}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI","Noto Sans TC",sans-serif;background:var(--bg);color:var(--ink);line-height:1.55}
+header{background:#4c1d95;color:#f5f3ff;padding:22px 16px 16px;text-align:center}
+header h1{margin:0;font-size:1.55rem}
+header p{margin:6px auto 0;max-width:660px;font-size:.92rem;opacity:.93}
+main{max-width:880px;margin:0 auto;padding:14px 12px 30px}
+nav.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+nav.tabs button{flex:1 1 22%;padding:10px 4px;border:1px solid var(--line);background:var(--card);border-radius:10px;font-size:.95rem;cursor:pointer;color:var(--ink)}
+nav.tabs button.on{background:var(--acc);color:#fff;border-color:var(--acc);font-weight:700}
+section.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;display:none}
+section.panel.on{display:block}
+h2{margin:0 0 8px;font-size:1.15rem}
+.note{color:var(--mut);font-size:.88rem}
+textarea,input[type=text]{width:100%;padding:11px;border:1px solid var(--line);border-radius:10px;font-size:1.05rem;font-family:inherit}
+.cells{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.bcell{text-align:center;min-width:44px}
+.bcell .uni{font-size:1.9rem;line-height:1.1}
+.bcell .lab{font-size:.78rem;color:var(--mut);word-break:break-all}
+.dotgrid{display:inline-grid;grid-template-columns:repeat(2,26px);gap:6px;padding:8px;border:1px solid var(--line);border-radius:10px;background:#faf8ff}
+.dot{width:26px;height:26px;border-radius:50%;border:2px solid #c4b5fd;background:#fff;cursor:pointer;padding:0}
+.dot.on{background:var(--acc);border-color:var(--acc)}
+.dot:disabled{cursor:default}
+.mini{display:inline-grid;grid-template-columns:repeat(2,13px);gap:3px;padding:5px;border:1px solid var(--line);border-radius:7px;background:#faf8ff}
+.mini i{width:13px;height:13px;border-radius:50%;border:1.5px solid #c4b5fd;background:#fff;display:block}
+.mini i.on{background:var(--acc);border-color:var(--acc)}
+button.act{background:var(--acc);color:#fff;border:0;border-radius:10px;padding:10px 18px;font-size:1rem;cursor:pointer}
+button.ghost{background:#fff;color:var(--acc);border:1px solid var(--acc);border-radius:10px;padding:9px 16px;font-size:1rem;cursor:pointer}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.out{font-size:2rem;letter-spacing:.12em;word-break:break-all;background:#faf8ff;border:1px solid var(--line);border-radius:10px;padding:10px 14px;min-height:64px}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px;max-width:420px}
+.opts button{padding:14px;font-size:1.3rem;font-weight:700;border:1px solid var(--line);border-radius:12px;background:#faf8ff;cursor:pointer}
+.opts button.right{background:#dcfce7;border-color:var(--ok)}
+.opts button.wrong{background:#fee2e2;border-color:var(--bad)}
+.score{display:flex;gap:18px;flex-wrap:wrap;font-size:.95rem;margin:8px 0}
+.score b{color:var(--acc);font-size:1.1rem}
+.feedback{min-height:1.6em;font-weight:700;margin-top:8px}
+.feedback.ok{color:var(--ok)}.feedback.bad{color:var(--bad)}
+table{border-collapse:collapse;width:100%;font-size:.92rem}
+th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left}
+.refgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,1fr));gap:8px;margin-top:10px}
+.refcell{border:1px solid var(--line);border-radius:10px;padding:8px;text-align:center;background:#faf8ff}
+.refcell b{font-size:1.1rem}
+.refcell .uni{font-size:1.6rem;display:block}
+.warn{background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:10px 12px;font-size:.9rem;margin-top:12px}
+.bigcell{text-align:center}
+.bigcell .uni{font-size:4.5rem;line-height:1.1}
+footer{max-width:880px;margin:0 auto;padding:0 16px 34px;color:var(--mut);font-size:.85rem}
+</style>
+</head>
+<body>
+<header>
+<h1>⠿ 英文點字翻譯與練習</h1>
+<p>English Grade 1（未縮寫）點字：文字 ⇄ 點字轉換、點位拼字器、讀寫測驗。點位編號：左欄由上而下 1、2、3，右欄 4、5、6。</p>
+</header>
+<main>
+<nav class="tabs" id="tabs">
+<button data-tab="encode" class="on">🔤 文字→點字</button>
+<button data-tab="decode">⠿ 點字→文字</button>
+<button data-tab="builder">🛠 拼字器</button>
+<button data-tab="quiz">❓ 測驗</button>
+</nav>
+
+<section class="panel on" id="panel-encode">
+<h2>文字轉點字</h2>
+<p class="note">支援英文字母（大寫自動加「大寫符號」⠠，全大寫單字用雙大寫符號）、數字（自動加「數字符號」⠼，1–0 對應 a–j 的點位）、常用標點 , ; : . ? ! ' - 與括號。</p>
+<textarea id="encInput" rows="3" aria-label="要轉換的文字">Hello, World! Room 101</textarea>
+<div class="cells" id="encCells"></div>
+<div class="out" id="encOut" aria-label="Unicode 點字輸出"></div>
+<div class="row">
+<button class="act" id="btnCopy">📋 複製 Unicode 點字</button>
+<span class="note" id="copyMsg"></span>
+</div>
+</section>
+
+<section class="panel" id="panel-decode">
+<h2>點字轉文字</h2>
+<p class="note">貼上 Unicode 點字（例如 ⠓⠑⠇⠇⠕），即時解碼。大寫符號 ⠠、數字符號 ⠼、字母符號 ⠰ 都會正確處理。</p>
+<textarea id="decInput" rows="3" aria-label="要解碼的點字">⠠⠓⠑⠇⠇⠕⠂⠀⠺⠕⠗⠇⠙⠖</textarea>
+<div class="out" id="decOut" style="font-size:1.4rem;letter-spacing:normal" aria-label="解碼結果"></div>
+<div class="cells" id="decCells"></div>
+</section>
+
+<section class="panel" id="panel-builder">
+<h2>互動點位拼字器</h2>
+<p class="note">點按圓點開關點位，即時顯示這個點字格代表的字元；按「加入」把它加進下方序列並解碼整串。</p>
+<div class="row" style="align-items:flex-start">
+<div class="dotgrid" id="builderGrid"></div>
+<div>
+<div class="bigcell"><span class="uni" id="builderUni">⠀</span></div>
+<p style="margin:4px 0">點位：<b id="builderDots">（空白）</b><br>代表：<b id="builderChar">空格</b></p>
+<div class="row">
+<button class="act" id="btnBuilderAdd">加入序列</button>
+<button class="ghost" id="btnBuilderClearCell">清除點位</button>
+</div>
+</div>
+</div>
+<p style="margin-bottom:4px">序列：</p>
+<div class="out" id="builderSeq"></div>
+<p>解碼：<b id="builderDecoded" style="font-size:1.2rem"></b></p>
+<div class="row"><button class="ghost" id="btnBuilderClearSeq">清除序列</button>
+<button class="ghost" id="btnBuilderBack">⌫ 刪一格</button></div>
+</section>
+
+<section class="panel" id="panel-quiz">
+<h2>點字測驗</h2>
+<div class="row">
+<button class="act" id="btnQuizRead">讀點字（看格選字）</button>
+<button class="ghost" id="btnQuizWrite">寫點字（給字拼格）</button>
+</div>
+<div class="score"><span>得分 <b id="qScore">0</b></span><span>答對 <b id="qRight">0</b> / <b id="qTotal">0</b></span><span>連勝 <b id="qStreak">0</b></span><span>最佳連勝 <b id="qBest">0</b></span></div>
+<div id="quizArea"></div>
+<p class="feedback" id="quizFb"></p>
+<div class="row"><button class="act" id="btnQuizNext">下一題</button></div>
+</section>
+
+<section class="panel on" style="display:block;margin-top:14px">
+<h2>對照表（Grade 1）</h2>
+<div class="refgrid" id="refGrid"></div>
+<table style="margin-top:12px">
+<tr><th>符號</th><th>點字</th><th>點位</th><th>說明</th></tr>
+<tr><td>大寫符號</td><td style="font-size:1.3rem">⠠</td><td>6</td><td>放在字母前表示大寫；連續兩個表示整個單字大寫</td></tr>
+<tr><td>數字符號</td><td style="font-size:1.3rem">⠼</td><td>3-4-5-6</td><td>之後的 a–j 點位讀作 1–0，直到空白或標點</td></tr>
+<tr><td>字母符號</td><td style="font-size:1.3rem">⠰</td><td>5-6</td><td>在數字後緊接 a–j 字母時，結束數字模式</td></tr>
+</table>
+</section>
+
+<div class="warn">⚠️ <strong>這是英文點字（English Grade 1）。</strong>中文點字（中文點字／國語點字）是完全不同的系統，以注音符號的聲母、韻母與聲調編碼，本頁無法轉換中文。台灣的中文點字有其標準（如教育部頒布的點字規則），需要時請使用專門的中文點字工具或請教視障教育單位。</div>
+</main>
+<footer>
+<p><strong>免責聲明：</strong>本頁為教育與練習用途，實作英文 Grade 1（未縮寫）點字的字母、數字與常用標點；正式出版的英文點字多使用 UEB（Unified English Braille）規則與縮寫（Grade 2），本頁結果不應直接用作正式點字出版或標示製作。所有轉換都在你的瀏覽器本機進行，不上傳任何資料；分數僅存在本機 localStorage。</p>
+</footer>
+<script>
+"use strict";
+/* ---------- Grade 1 English braille data ---------- */
+var LETTER_DOTS = {
+a:[1],b:[1,2],c:[1,4],d:[1,4,5],e:[1,5],f:[1,2,4],g:[1,2,4,5],h:[1,2,5],
+i:[2,4],j:[2,4,5],k:[1,3],l:[1,2,3],m:[1,3,4],n:[1,3,4,5],o:[1,3,5],
+p:[1,2,3,4],q:[1,2,3,4,5],r:[1,2,3,5],s:[2,3,4],t:[2,3,4,5],u:[1,3,6],
+v:[1,2,3,6],w:[2,4,5,6],x:[1,3,4,6],y:[1,3,4,5,6],z:[1,3,5,6]};
+var PUNCT_DOTS = {
+",":[2],";":[2,3],":":[2,5],".":[2,5,6],"?":[2,3,6],"!":[2,3,5],
+"'":[3],"-":[3,6],"(":[2,3,5,6],")":[2,3,5,6]};
+var CAP_DOTS=[6], NUM_DOTS=[3,4,5,6], LETTER_SIGN_DOTS=[5,6];
+var DIGIT_TO_LETTER={"1":"a","2":"b","3":"c","4":"d","5":"e","6":"f","7":"g","8":"h","9":"i","0":"j"};
+var DOT_BIT={1:1,2:2,3:4,4:8,5:16,6:32};
+
+function dotsToUnicode(dots){
+  var bits=0;
+  (dots||[]).forEach(function(d){ bits+=DOT_BIT[d]||0; });
+  return String.fromCharCode(0x2800+bits);
+}
+function unicodeToDots(ch){
+  var code=ch.charCodeAt(0);
+  if(code<0x2800||code>0x28FF) return null;
+  var bits=code-0x2800, dots=[];
+  for(var d=1;d<=6;d++) if(bits&DOT_BIT[d]) dots.push(d);
+  return dots;
+}
+function dotsKey(dots){ return (dots||[]).slice().sort(function(a,b){return a-b;}).join("-"); }
+var DOTS_TO_LETTER={}, DOTS_TO_PUNCT={};
+Object.keys(LETTER_DOTS).forEach(function(k){DOTS_TO_LETTER[dotsKey(LETTER_DOTS[k])]=k;});
+Object.keys(PUNCT_DOTS).forEach(function(k){
+  var key=dotsKey(PUNCT_DOTS[k]);
+  if(!(key in DOTS_TO_PUNCT)) DOTS_TO_PUNCT[key]=k; /* "(" and ")" share a cell in EBAE Grade 1 */
+});
+
+/* encode text -> array of cells {dots, label, unicode} */
+function encode(text){
+  text=String(text==null?"":text);
+  var cells=[], i=0;
+  function push(dots,label){ cells.push({dots:dots.slice(),label:label,unicode:dotsToUnicode(dots)}); }
+  while(i<text.length){
+    var ch=text[i];
+    if(ch===" "||ch==="\t"){ push([],"空格"); i++; continue; }
+    if(ch==="\n"){ push([],"換行"); i++; continue; }
+    if(/[0-9]/.test(ch)){
+      push(NUM_DOTS,"數字符號");
+      while(i<text.length&&/[0-9]/.test(text[i])){
+        push(LETTER_DOTS[DIGIT_TO_LETTER[text[i]]],text[i]); i++;
+      }
+      /* digit run immediately followed by a-j letter needs letter sign */
+      if(i<text.length&&/[a-jA-J]/.test(text[i])) push(LETTER_SIGN_DOTS,"字母符號");
+      continue;
+    }
+    if(/[A-Z]/.test(ch)){
+      /* whole word (2+ letters) all caps -> double capital sign */
+      var j=i; while(j<text.length&&/[A-Z]/.test(text[j])) j++;
+      var wordLen=j-i;
+      var nextIsLower=j<text.length&&/[a-z]/.test(text[j]);
+      if(wordLen>=2&&!nextIsLower){
+        push(CAP_DOTS,"大寫符號"); push(CAP_DOTS,"大寫符號（全字）");
+        for(var k=i;k<j;k++) push(LETTER_DOTS[text[k].toLowerCase()],text[k]);
+        i=j; continue;
+      }
+      push(CAP_DOTS,"大寫符號");
+      push(LETTER_DOTS[ch.toLowerCase()],ch);
+      i++; continue;
+    }
+    if(/[a-z]/.test(ch)){ push(LETTER_DOTS[ch],ch); i++; continue; }
+    if(PUNCT_DOTS[ch]){ push(PUNCT_DOTS[ch],ch); i++; continue; }
+    i++; /* unsupported character skipped */
+  }
+  return cells;
+}
+function encodeToUnicode(text){
+  return encode(text).map(function(c){return c.unicode;}).join("");
+}
+
+/* decode unicode braille string -> text */
+function decode(str){
+  str=String(str==null?"":str);
+  var out="", capNext=false, capWord=false, numMode=false;
+  for(var i=0;i<str.length;i++){
+    var ch=str[i];
+    if(ch===" "||ch==="\u2800"){ out+=" "; capNext=false; capWord=false; numMode=false; continue; }
+    if(ch==="\n"){ out+="\n"; capNext=false; capWord=false; numMode=false; continue; }
+    var dots=unicodeToDots(ch);
+    if(dots===null) continue;
+    var key=dotsKey(dots);
+    if(key===dotsKey(CAP_DOTS)){
+      if(capNext&&!capWord){ capWord=true; capNext=false; }
+      else capNext=true;
+      numMode=false; continue;
+    }
+    if(key===dotsKey(NUM_DOTS)){ numMode=true; capNext=false; capWord=false; continue; }
+    if(key===dotsKey(LETTER_SIGN_DOTS)&&numMode){ numMode=false; continue; }
+    var letter=DOTS_TO_LETTER[key];
+    if(numMode&&letter&&"abcdefghij".indexOf(letter)>=0){
+      out+=Object.keys(DIGIT_TO_LETTER).filter(function(d){return DIGIT_TO_LETTER[d]===letter;})[0];
+      continue;
+    }
+    numMode=false;
+    if(letter){
+      out+=(capNext||capWord)?letter.toUpperCase():letter;
+      capNext=false; continue;
+    }
+    capNext=false; capWord=false;
+    if(DOTS_TO_PUNCT[key]){ out+=DOTS_TO_PUNCT[key]; continue; }
+    out+="�";
+  }
+  return out;
+}
+/* describe a single cell (builder / quiz) */
+function describeCell(dots){
+  if(!dots||dots.length===0) return "空格";
+  var key=dotsKey(dots);
+  if(key===dotsKey(CAP_DOTS)) return "大寫符號 ⠠";
+  if(key===dotsKey(NUM_DOTS)) return "數字符號 ⠼";
+  if(key===dotsKey(LETTER_SIGN_DOTS)) return "字母符號 ⠰";
+  if(DOTS_TO_LETTER[key]){
+    var l=DOTS_TO_LETTER[key], extra="";
+    if("abcdefghij".indexOf(l)>=0)
+      extra="（在數字符號後讀作 "+Object.keys(DIGIT_TO_LETTER).filter(function(d){return DIGIT_TO_LETTER[d]===l;})[0]+"）";
+    return "字母 "+l+extra;
+  }
+  if(DOTS_TO_PUNCT[key]) return "標點 "+DOTS_TO_PUNCT[key];
+  return "（Grade 1 未定義的點位組合）";
+}
+function makeQuiz(rng){
+  rng=rng||Math.random;
+  var letters=Object.keys(LETTER_DOTS);
+  var answer=letters[Math.floor(rng()*letters.length)];
+  var opts=[answer];
+  while(opts.length<4){
+    var c=letters[Math.floor(rng()*letters.length)];
+    if(opts.indexOf(c)<0) opts.push(c);
+  }
+  for(var i=opts.length-1;i>0;i--){var j=Math.floor(rng()*(i+1));var t=opts[i];opts[i]=opts[j];opts[j]=t;}
+  return {answer:answer,options:opts,dots:LETTER_DOTS[answer].slice()};
+}
+function newStats(){return{score:0,right:0,total:0,streak:0,best:0};}
+function applyResult(s,correct,points){
+  s.total++;
+  if(correct){s.right++;s.streak++;s.score+=(points||10);if(s.streak>s.best)s.best=s.streak;}
+  else s.streak=0;
+  return s;
+}
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;");}
+
+/* ---------- UI ---------- */
+function $(id){return document.getElementById(id);}
+var store={get:function(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}},
+           set:function(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}};
+var tabs=$("tabs").querySelectorAll("button");
+tabs.forEach(function(b){b.addEventListener("click",function(){
+  tabs.forEach(function(x){x.classList.toggle("on",x===b);});
+  ["encode","decode","builder","quiz"].forEach(function(n){
+    $("panel-"+n).classList.toggle("on",n===b.dataset.tab);});
+});});
+
+function miniGrid(dots){
+  var order=[1,4,2,5,3,6];
+  return '<span class="mini">'+order.map(function(d){
+    return '<i class="'+(dots.indexOf(d)>=0?"on":"")+'"></i>';}).join("")+'</span>';
+}
+function renderEncode(){
+  var cells=encode($("encInput").value);
+  $("encCells").innerHTML=cells.map(function(c){
+    return '<div class="bcell">'+miniGrid(c.dots)+'<div class="uni">'+c.unicode+
+      '</div><div class="lab">'+esc(c.label)+'</div></div>';}).join("");
+  $("encOut").textContent=cells.map(function(c){return c.unicode;}).join("");
+}
+$("encInput").addEventListener("input",renderEncode);
+renderEncode();
+$("btnCopy").addEventListener("click",function(){
+  var txt=$("encOut").textContent;
+  function done(ok){ $("copyMsg").textContent=ok?"已複製！":"複製失敗，請手動選取複製。"; }
+  if(navigator.clipboard&&navigator.clipboard.writeText)
+    navigator.clipboard.writeText(txt).then(function(){done(true);},function(){done(false);});
+  else done(false);
+});
+
+function renderDecode(){
+  var v=$("decInput").value;
+  $("decOut").textContent=decode(v)||"（無結果）";
+  var html="";
+  for(var i=0;i<v.length;i++){
+    var dots=unicodeToDots(v[i]);
+    if(dots===null) continue;
+    html+='<div class="bcell">'+miniGrid(dots)+'<div class="uni">'+v[i]+
+      '</div><div class="lab">'+esc(describeCell(dots))+'</div></div>';
+  }
+  $("decCells").innerHTML=html;
+}
+$("decInput").addEventListener("input",renderDecode);
+renderDecode();
+
+/* builder */
+var builderDots=[], builderSeq=[];
+var bg=$("builderGrid");
+[1,4,2,5,3,6].forEach(function(d){
+  var b=document.createElement("button");
+  b.className="dot"; b.dataset.dot=d; b.setAttribute("aria-label","點位 "+d);
+  b.addEventListener("click",function(){
+    var i=builderDots.indexOf(d);
+    if(i>=0) builderDots.splice(i,1); else builderDots.push(d);
+    renderBuilder();
+  });
+  bg.appendChild(b);
+});
+function renderBuilder(){
+  bg.querySelectorAll(".dot").forEach(function(b){
+    b.classList.toggle("on",builderDots.indexOf(+b.dataset.dot)>=0);});
+  $("builderUni").textContent=dotsToUnicode(builderDots);
+  $("builderDots").textContent=builderDots.length?
+    builderDots.slice().sort(function(a,b){return a-b;}).join("-"):"（空白）";
+  $("builderChar").textContent=describeCell(builderDots);
+  $("builderSeq").textContent=builderSeq.map(dotsToUnicode).join("");
+  $("builderDecoded").textContent=decode(builderSeq.map(dotsToUnicode).join(""))||"（空）";
+}
+$("btnBuilderAdd").addEventListener("click",function(){
+  builderSeq.push(builderDots.slice()); builderDots=[]; renderBuilder();});
+$("btnBuilderClearCell").addEventListener("click",function(){builderDots=[];renderBuilder();});
+$("btnBuilderClearSeq").addEventListener("click",function(){builderSeq=[];renderBuilder();});
+$("btnBuilderBack").addEventListener("click",function(){builderSeq.pop();renderBuilder();});
+renderBuilder();
+
+/* reference */
+$("refGrid").innerHTML=Object.keys(LETTER_DOTS).map(function(l){
+  return '<div class="refcell"><b>'+l+'</b><span class="uni">'+dotsToUnicode(LETTER_DOTS[l])+
+    '</span>'+miniGrid(LETTER_DOTS[l])+'<div class="note">'+LETTER_DOTS[l].join("-")+'</div></div>';
+}).join("")+Object.keys(DIGIT_TO_LETTER).map(function(d){
+  var l=DIGIT_TO_LETTER[d];
+  return '<div class="refcell"><b>'+d+'</b><span class="uni">'+dotsToUnicode(LETTER_DOTS[l])+
+    '</span>'+miniGrid(LETTER_DOTS[l])+'<div class="note">數字符號後</div></div>';
+}).join("");
+
+/* quiz */
+var stats=store.get("braille-quiz",newStats());
+var quizMode="read", curQuiz=null, quizLocked=false, writeDots=[];
+function renderStats(){
+  $("qScore").textContent=stats.score;$("qRight").textContent=stats.right;
+  $("qTotal").textContent=stats.total;$("qStreak").textContent=stats.streak;
+  $("qBest").textContent=stats.best;
+}
+function nextQuiz(){
+  curQuiz=makeQuiz(); quizLocked=false; writeDots=[];
+  $("quizFb").textContent="";$("quizFb").className="feedback";
+  var area=$("quizArea");
+  if(quizMode==="read"){
+    area.innerHTML='<div class="bigcell"><span class="uni">'+dotsToUnicode(curQuiz.dots)+
+      '</span><div>'+miniGrid(curQuiz.dots)+'</div><p class="note">這個點字格是哪個字母？</p></div>'+
+      '<div class="opts" style="margin-left:auto;margin-right:auto">'+
+      curQuiz.options.map(function(o){return '<button data-o="'+o+'">'+o+'</button>';}).join("")+'</div>';
+    area.querySelectorAll(".opts button").forEach(function(b){
+      b.addEventListener("click",function(){
+        if(quizLocked)return; quizLocked=true;
+        var correct=b.dataset.o===curQuiz.answer;
+        b.classList.add(correct?"right":"wrong");
+        if(!correct)area.querySelectorAll(".opts button").forEach(function(x){
+          if(x.dataset.o===curQuiz.answer)x.classList.add("right");});
+        applyResult(stats,correct,10);store.set("braille-quiz",stats);renderStats();
+        $("quizFb").textContent=correct?"✅ 答對了！":"❌ 正確答案是 "+curQuiz.answer+
+          "（點位 "+curQuiz.dots.join("-")+"）";
+        $("quizFb").className="feedback "+(correct?"ok":"bad");
+      });
+    });
+  }else{
+    area.innerHTML='<div class="bigcell"><p style="font-size:1.3rem">請拼出字母 <b style="font-size:2rem">'+
+      curQuiz.answer+'</b> 的點位</p><div class="dotgrid" id="writeGrid"></div></div>'+
+      '<div class="row" style="justify-content:center"><button class="act" id="btnWriteCheck">檢查</button></div>';
+    var wg=$("writeGrid");
+    [1,4,2,5,3,6].forEach(function(d){
+      var b=document.createElement("button");b.className="dot";b.dataset.dot=d;
+      b.setAttribute("aria-label","點位 "+d);
+      b.addEventListener("click",function(){
+        var i=writeDots.indexOf(d);
+        if(i>=0)writeDots.splice(i,1);else writeDots.push(d);
+        b.classList.toggle("on",writeDots.indexOf(d)>=0);
+      });
+      wg.appendChild(b);
+    });
+    $("btnWriteCheck").addEventListener("click",function(){
+      if(quizLocked)return; quizLocked=true;
+      var correct=dotsKey(writeDots)===dotsKey(curQuiz.dots);
+      applyResult(stats,correct,10);store.set("braille-quiz",stats);renderStats();
+      $("quizFb").textContent=correct?"✅ 答對了！"+curQuiz.answer+" = "+dotsToUnicode(curQuiz.dots)
+        :"❌ "+curQuiz.answer+" 的點位是 "+curQuiz.dots.join("-")+"（"+dotsToUnicode(curQuiz.dots)+"）";
+      $("quizFb").className="feedback "+(correct?"ok":"bad");
+    });
+  }
+}
+$("btnQuizRead").addEventListener("click",function(){quizMode="read";nextQuiz();});
+$("btnQuizWrite").addEventListener("click",function(){quizMode="write";nextQuiz();});
+$("btnQuizNext").addEventListener("click",nextQuiz);
+renderStats(); nextQuiz();
+
+window.__app={LETTER_DOTS:LETTER_DOTS,PUNCT_DOTS:PUNCT_DOTS,
+  CAP_DOTS:CAP_DOTS,NUM_DOTS:NUM_DOTS,LETTER_SIGN_DOTS:LETTER_SIGN_DOTS,
+  DIGIT_TO_LETTER:DIGIT_TO_LETTER,dotsToUnicode:dotsToUnicode,
+  unicodeToDots:unicodeToDots,encode:encode,encodeToUnicode:encodeToUnicode,
+  decode:decode,describeCell:describeCell,makeQuiz:makeQuiz,
+  newStats:newStats,applyResult:applyResult,dotsKey:dotsKey};
+</script>
+</body>
+</html>
